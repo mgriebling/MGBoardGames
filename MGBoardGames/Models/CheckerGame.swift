@@ -1,5 +1,5 @@
 //
-//  ChessGame.swift
+//  CheckerGame.swift
 //  MGBoardGames
 //
 //  Created by Mike Griebling on 2026-09-10.

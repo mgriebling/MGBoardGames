@@ -1,5 +1,5 @@
 //
-//  Select4Game.swift
+//  Connect4Game.swift
 //  MGBoardGames
 //
 //  Created by Mike Griebling on 2026-09-10.

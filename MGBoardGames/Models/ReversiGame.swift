@@ -11,15 +11,15 @@ enum ReversiPieces: GamePieceEnum  {
 	case blank, invalid
 	case piece(PlayerColor)
 	
-	var color: PlayerColor {
+	var color: PlayerColor? {
 		if case .piece(let color) = self {
 			return color
 		}
-		return .black
+		return nil
 	}
-	var isWhite: Bool { self == .piece(.white) }
-	var isBlack: Bool { self == .piece(.black) }
-	var isEmpty: Bool { self == .blank }
+	var isWhite: Bool { color == .white }
+	var isBlack: Bool { color == .black }
+	var isEmpty: Bool { self == Self.blank }
 	
 	var description: String {
 		switch self {

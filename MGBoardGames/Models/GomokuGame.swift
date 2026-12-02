@@ -1,5 +1,5 @@
 //
-//  TicTacToeGame.swift
+//  GomokuGame.swift
 //  MGBoardGames
 //
 //  Created by Mike Griebling on 2021-09-10.
@@ -169,7 +169,7 @@ struct GomokuBoard: Board {
 		let incDR    = NavigationFunction(row: 1, col: 1)
 		let incDL    = NavigationFunction(row: 1, col: -1)
 		let win3 =
-			threeInARow(Position(row: 0, col: 0), incRight) || // check rowa
+			threeInARow(Position(row: 0, col: 0), incRight) || // check rows
 			threeInARow(Position(row: 1, col: 0), incRight) ||
 			threeInARow(Position(row: 2, col: 0), incRight) ||
 			threeInARow(Position(row: 0, col: 0), incDown)  || // check cols
