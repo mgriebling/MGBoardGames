@@ -37,6 +37,23 @@ enum CheckerPieces: GamePieceEnum {
 		}
 	}
 	
+	var moves: [NavigationFunction] {
+		switch self {
+			case .king: diagonalMoves(.black) + diagonalMoves(.white)
+			case .checker(let color): diagonalMoves(color)
+			default: []
+		}
+	}
+	
+	func diagonalMoves(_ color: PlayerColor) -> [NavigationFunction] {
+		// assumes white is on the bottom of the board
+		let row = color == .white ? -1 : 1
+		return [
+			NavigationFunction(row:  row, col:  1),
+			NavigationFunction(row:  row, col: -1)
+		]
+	}
+	
 	static var error: Self { .invalid }
 	static var empty: Self { .blank }
 	static var start: PlayerColor { .black }
@@ -50,7 +67,7 @@ struct CheckerBoard: Board {
 	let itemsInARow = 0  // N/A
 	
 	/// Game board with rows x columns positions
-	private var pieces = [E]()
+	private(set) var pieces = [E]()
 	
 	init() {
 		clearAll()
@@ -62,21 +79,8 @@ struct CheckerBoard: Board {
 		pieces = Array(repeating: E.empty, count: rows * columns)
 	}
 	
-//	// Movement functions for Checkers inspired by SHCCheckers demo
-//	let moves: [NavigationFunction] = [
-//		{ pos in pos.row += 1; pos.col += 1 },  // move right up
-//		{ pos in pos.row -= 1; pos.col += 1 },  // move right down
-//		{ pos in pos.row += 1; pos.col -= 1 },  // move left up
-//		{ pos in pos.row -= 1; pos.col -= 1 }   // move left down
-//	]
-	
-	// Placement of Checkers pieces along with opponent flipping
-	mutating func move(to position: Position, for activeColor: E.Enum) {
-		self[position] = activeColor
-	}
-	
 	func score(_ playerColor: PlayerColor) -> Int {
-		0 // pieces.count { $0 == playerColor }
+		pieces.count { $0.color == playerColor }
 	}
 	
 	mutating func set(positions: [Position], to piece: E) {
@@ -102,7 +106,7 @@ struct CheckerBoard: Board {
 	
 	enum CodingKeys: String, CodingKey {
 		case pieces
-		// moves
+		// ignore everything else
 	}
 	
 }
@@ -189,8 +193,7 @@ struct CheckerBoard: Board {
 	func makeNextMove() {
 		guard let selectedPiece else { return }
 		let activePiece = self[selectedPiece]
-		let Empty = Position(row: -1, col: -1)
-		var bestMove = Empty
+		var bestMove: Position? = nil
 		var bestScore = Int.min
 		
 		// check every possible move, then select the one with the best 'score'
@@ -200,7 +203,7 @@ struct CheckerBoard: Board {
 			
 			// clone the current board
 			var testBoard = board
-			testBoard.move(to: nextMove, for: activePiece)
+			testBoard[nextMove] = activePiece
 			
 			// compute the score (i.e., difference between white and black pieces
 			let scoreForMove = testBoard.score(activeColor)
@@ -210,8 +213,8 @@ struct CheckerBoard: Board {
 			}
 		}
 		
-		if bestMove != Empty {
-			board.move(to: bestMove, for: activePiece)
+		if let bestMove {
+			board[bestMove] = activePiece
 			switchTurns()
 		}
 	}
@@ -222,13 +225,19 @@ struct CheckerBoard: Board {
 	}
 	
 	func isValidMove(to selected: Position, for player: Player) -> Bool {
-//		guard let selectedPiece else { return false }
+		guard let selectedPiece else { return false }
 		
 		// check moves in each direction
-//		let piece = self[selectedPiece]
-//		for moves in moves[piece] {
-//			
-//		}
+		let piece = self[selectedPiece]
+		for move in piece.moves {
+			let pieceOnMoveSquare = self[selected.inc(move)]
+			if pieceOnMoveSquare.isEmpty {
+				return true
+			} else if pieceOnMoveSquare.color != player.colour {
+				// take opponent's piece
+				return true
+			}
+		}
 	
 		return false
 	}
@@ -236,13 +245,13 @@ struct CheckerBoard: Board {
 	func setupInitialPieces() {
 		for i in 0...7 {
 			if i.isMultiple(of: 2) {
-				board.move(to: Position(row: 1, col: i), for: .checker(.black))
-				board.move(to: Position(row: 5, col: i), for: .checker(.white))
-				board.move(to: Position(row: 7, col: i), for: .checker(.white))
+				self[Position(row: 1, col: i)] = .checker(.black)
+				self[Position(row: 5, col: i)] = .checker(.white)
+				self[Position(row: 7, col: i)] = .checker(.white)
 			} else {
-				board.move(to: Position(row: 0, col: i), for: .checker(.black))
-				board.move(to: Position(row: 2, col: i), for: .checker(.black))
-				board.move(to: Position(row: 6, col: i), for: .checker(.white))
+				self[Position(row: 0, col: i)] = .checker(.black)
+				self[Position(row: 2, col: i)] = .checker(.black)
+				self[Position(row: 6, col: i)] = .checker(.white)
 			}
 		}
 	}
@@ -277,7 +286,7 @@ struct CheckerBoard: Board {
 			// invalid move
 			let pieceInPlace = board[selected]
 			let pieceIsBlank = pieceInPlace == .blank
-			board.move(to: selected, for: .invalid)
+			board[selected] = .invalid
 			Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { _ in
 				// clear illegal move square after some time
 				if pieceIsBlank {
@@ -315,7 +324,7 @@ struct CheckerBoard: Board {
 			let activePiece = self[selectedPiece]
 			self[selectedPiece] = .empty
 			self.selectedPiece = nil
-			board.move(to: selected, for: activePiece)
+			board[selected] = activePiece
 			print("Player = \(activePlayer.name)")
 			switchTurns()
 			print("New Player = \(activePlayer.name)")

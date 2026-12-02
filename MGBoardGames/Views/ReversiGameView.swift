@@ -26,7 +26,7 @@ struct ReversiGameView: View {
 	func pieceView(piece: ReversiPieces, position: Position) -> some View {
 		Group {
 			if piece == ReversiPieces.empty {
-				if showMoves && game.isValidMove(to: position, for: game.activePlayer) {
+				if showMoves, game.isValidMove(to: position, for: game.activePlayer) {
 					Image(systemName: "checkmark.circle")
 						.foregroundColor(game.activeColor == .white ? Color.white : .black)
 						.opacity(0.5)

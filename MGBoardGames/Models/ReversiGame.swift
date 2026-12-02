@@ -11,6 +11,12 @@ enum ReversiPieces: GamePieceEnum  {
 	case blank, invalid
 	case piece(PlayerColor)
 	
+	var color: PlayerColor {
+		if case .piece(let color) = self {
+			return color
+		}
+		return .black
+	}
 	var isWhite: Bool { self == .piece(.white) }
 	var isBlack: Bool { self == .piece(.black) }
 	var isEmpty: Bool { self == .blank }
@@ -125,6 +131,156 @@ struct ReversiBoard: Board {
 		return false
 	}
 	
+	func isValidMove(to selected: Position, for player: PlayerColor) -> Bool {
+		guard self[selected] == .blank else { return false }
+		
+		// check moves in each direction
+		let playerPiece = player == .white ? E.piece(.white) : E.piece(.black)
+		for move in moves {
+			if moveSurroundingPieces(for: selected, with: move, to: playerPiece) { return true }
+		}
+		return false
+	}
+	
+	func num_valid_moves(_ self: PlayerColor) -> Int {
+		var count = 0
+		for i in 0..<8 {
+			for j in 0..<8 {
+				let pos = Position(row: i, col: j)
+				if isValidMove(to: pos, for: self) { count += 1 }
+			}
+		}
+		return count
+	}
+	
+	/*
+	 * Assuming my_color stores your color and opp_color stores opponent's color
+	 * '-' indicates an empty square on the board
+	 * 'b' indicates a black tile and 'w' indicates a white tile on the board
+	 */
+	func dynamic_heuristic_evaluation_function(_ my_color: PlayerColor) -> Double  {
+		var my_tiles = 0, opp_tiles = 0
+		var my_front_tiles = 0, opp_front_tiles = 0
+		var x, y: Int
+		var p = 0.0, c = 0.0, l = 0.0, m = 0.0, f = 0.0, d = 0
+		
+		let X1 = [-1, -1, 0, 1, 1, 1, 0, -1]
+		let Y1 = [0, 1, 1, 1, 0, -1, -1, -1]
+		let V = [
+			[20, -3, 11, 8, 8, 11, -3, 20],
+			[-3, -7, -4, 1, 1, -4, -7, -3],
+			[11, -4, 2, 2, 2, 2, -4, 11],
+			[8, 1, 2, -3, -3, 2, 1, 8],
+			[8, 1, 2, -3, -3, 2, 1, 8],
+			[11, -4, 2, 2, 2, 2, -4, 11],
+			[-3, -7, -4, 1, 1, -4, -7, -3],
+			[20, -3, 11, 8, 8, 11, -3, 20]
+		]
+
+		// Piece difference, frontier disks and disk squares
+		let opp_color = my_color == .black ? PlayerColor.white : .black
+		for i in 0..<8 {
+			for j in 0..<8  {
+				if self[i, j].color == my_color {
+					d += V[i][j]
+					my_tiles += 1
+				} else if self[i, j].color == opp_color {
+					d -= V[i][j]
+					opp_tiles += 1
+				}
+				if !self[i, j].isEmpty {
+					for k in 0..<8  {
+						x = i + X1[k]; y = j + Y1[k]
+						if x >= 0, x < 8, y >= 0, y < 8, self[x, y].isEmpty {
+							if self[i, j].color == my_color { my_front_tiles += 1 }
+							else { opp_front_tiles += 1 }
+							break
+						}
+					}
+				}
+			}
+		}
+		if my_tiles > opp_tiles {
+			p = Double(100 * my_tiles) / Double(my_tiles + opp_tiles)
+		} else if my_tiles < opp_tiles {
+			p = -Double(100 * opp_tiles) / Double(my_tiles + opp_tiles)
+		} else {
+			p = 0
+		}
+
+		if my_front_tiles > opp_front_tiles {
+			f = -Double(100 * my_front_tiles) / Double(my_front_tiles + opp_front_tiles)
+		} else if my_front_tiles < opp_front_tiles {
+			f = Double(100 * opp_front_tiles) / Double(my_front_tiles + opp_front_tiles)
+		} else {
+			f = 0
+		}
+
+		// Corner occupancy
+		my_tiles = 0; opp_tiles = 0
+		if self[0, 0].color == my_color { my_tiles += 1 }
+		else if self[0, 0].color == opp_color { opp_tiles += 1 }
+		if self[0, 7].color == my_color { my_tiles += 1 }
+		else if self[0, 7].color == opp_color { opp_tiles += 1 }
+		if self[7, 0].color == my_color { my_tiles += 1 }
+		else if self[7, 0].color == opp_color { opp_tiles += 1 }
+		if self[7, 7].color == my_color { my_tiles += 1 }
+		else if self[7, 7].color == opp_color { opp_tiles += 1 }
+		c = 25 * Double(my_tiles - opp_tiles)
+
+		// Corner closeness
+		my_tiles = 0; opp_tiles = 0
+		if self[0, 0].isEmpty {
+			if self[0, 1].color == my_color { my_tiles += 1 }
+			else if self[0, 1].color == opp_color { opp_tiles += 1 }
+			if self[1, 1].color == my_color { my_tiles += 1 }
+			else if self[1, 1].color == opp_color { opp_tiles += 1 }
+			if self[1, 0].color == my_color { my_tiles += 1 }
+			else if self[1, 0].color == opp_color { opp_tiles += 1 }
+		}
+		if self[0, 7].isEmpty  {
+			if self[0, 6].color == my_color { my_tiles += 1 }
+			else if self[0, 6].color == opp_color { opp_tiles += 1 }
+			if self[1, 6].color == my_color { my_tiles += 1 }
+			else if self[1, 6].color == opp_color { opp_tiles += 1 }
+			if self[1, 7].color == my_color { my_tiles += 1 }
+			else if self[1, 7].color == opp_color { opp_tiles += 1 }
+		}
+		if self[7, 0].isEmpty {
+			if self[7, 1].color == my_color { my_tiles += 1 }
+			else if self[7, 1].color == opp_color { opp_tiles += 1 }
+			if self[6, 1].color == my_color { my_tiles += 1 }
+			else if self[6, 1].color == opp_color { opp_tiles += 1 }
+			if self[6, 0].color == my_color { my_tiles += 1 }
+			else if self[6, 0].color == opp_color { opp_tiles += 1 }
+		}
+		if self[7, 7].isEmpty {
+			if self[6, 7].color == my_color { my_tiles += 1 }
+			else if self[6, 7].color == opp_color { opp_tiles += 1 }
+			if self[6, 6].color == my_color { my_tiles += 1 }
+			else if self[6, 6].color == opp_color { opp_tiles += 1 }
+			if self[7, 6].color == my_color { my_tiles += 1 }
+			else if self[7, 6].color == opp_color { opp_tiles += 1 }
+		}
+		l = -12.5 * Double(my_tiles - opp_tiles)
+
+		// Mobility
+		let opponent = my_color == .black ? PlayerColor.white : .black
+		my_tiles = num_valid_moves(my_color)
+		opp_tiles = num_valid_moves(opponent)
+		if my_tiles > opp_tiles {
+			m = Double(100 * my_tiles) / Double(my_tiles + opp_tiles)
+		} else if my_tiles < opp_tiles {
+			m = -Double(100 * opp_tiles) / Double(my_tiles + opp_tiles)
+		} else {
+			m = 0
+		}
+
+		// final weighted score
+		let score = (10 * p) + (801.724 * c) + (382.026 * l) + (78.922 * m) + (74.396 * f) + (10 * Double(d))
+		return score
+	}
+	
 	func score(_ playerColor: E) -> Int {
 		pieces.count { $0 == playerColor }
 	}
@@ -134,7 +290,12 @@ struct ReversiBoard: Board {
 	}
 	
 	private func index(from pos: Position) -> Int {
-		pos.col + rows * pos.row
+		pos.col + columns * pos.row
+	}
+	
+	subscript(_ row: Int, col: Int) -> E {
+		get { self[Position(row: row, col: col)] }
+		set { self[Position(row: row, col: col)] = newValue	}
 	}
 	
 	subscript(position: Position) -> E {
@@ -154,7 +315,6 @@ struct ReversiBoard: Board {
 		case pieces
 		// nothing else
 	}
-	
 }
 
 @Observable final class ReversiGame: Game {
@@ -213,11 +373,15 @@ struct ReversiBoard: Board {
 		player.colour
 	}
 	
+	func isValidMove(to selected: Position, for player: Player) -> Bool {
+		board.isValidMove(to: selected, for: player.colour)
+	}
+	
 	func validMoves(for player: Player) -> [Position] {
 		var moves = [Position]()
 		for row in 0..<rows {
 			for column in 0..<columns {
-				if isValidMove(to: Position(row: row, col: column), for: player) {
+				if board.isValidMove(to: Position(row: row, col: column), for: player.colour) {
 					moves.append(Position(row: row, col: column))
 				}
 			}
@@ -239,8 +403,7 @@ struct ReversiBoard: Board {
 	/// Simple computer algorithm to decide on the next move.  Check one move ahead and see
 	/// which play results in the highest score.
 	func makeNextMove() {
-		let Empty = Position(row: -1, col: -1)
-		var bestMove = Empty
+		var bestMove: Position? = nil
 		var bestScore = Int.min
 		
 		// check every possible move, then select the one with the best 'score'
@@ -260,7 +423,7 @@ struct ReversiBoard: Board {
 			}
 		}
 		
-		if bestMove != Empty {
+		if let bestMove {
 			board.move(to: bestMove, for: activePiece)
 			switchTurns()
 		}
@@ -270,33 +433,22 @@ struct ReversiBoard: Board {
 		get { board[position] }
 		set { board[position] = newValue }
 	}
-	
-	func isValidMove(to selected: Position, for player: Player) -> Bool {
-		guard board[selected] == .blank else { return false }
-		
-		// check moves in each direction
-		let playerPiece = player.colour == .white ? whitePiece : blackPiece
-		for move in board.moves {
-			if board.moveSurroundingPieces(for: selected, with: move, to: playerPiece) { return true }
-		}
-		return false
-	}
 
 	func setupInitialPieces() {
 		// Rule 2: set up the starting pieces with four central squares occupied
-		let halfRow = board.rows/2
-		let halfColumn = board.columns/2
+		let pos = Position(row: board.rows/2, col: board.columns/2)
 	
-		board.move(to: Position(row: halfRow-1, col:halfColumn-1), for: whitePiece)
-		board.move(to: Position(row: halfRow,   col:halfColumn),   for: whitePiece)
-		board.move(to: Position(row: halfRow-1, col:halfColumn),   for: blackPiece)
-		board.move(to: Position(row: halfRow,   col:halfColumn-1), for: blackPiece)
+		board[pos.inc(-1, col: -1)] = whitePiece
+		board[pos] = whitePiece
+		board[pos.inc(-1)] = blackPiece
+		board[pos.inc(col: -1)] = blackPiece
 	}
 	
 	func canPlayerMakeMove(_ state: Player) -> Bool {
 		for row in 0..<rows {
 			for column in 0..<columns {
-				if isValidMove(to: Position(row: row, col: column), for: state) { return true }
+				let pos = Position(row: row, col: column)
+				if board.isValidMove(to: pos, for: state.colour) { return true }
 			}
 		}
 		return false
@@ -342,7 +494,7 @@ struct ReversiBoard: Board {
     }
     
 	func setPiece(_ selected: Position) -> Bool {
-		if isValidMove(to: selected, for: activePlayer) {
+		if board.isValidMove(to: selected, for: activeColor) {
 			board.move(to: selected, for: activePiece)
 			print("Player = \(activePlayer.name)")
 			switchTurns()

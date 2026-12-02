@@ -164,7 +164,7 @@ struct ChessBoard: Board {
 	let itemsInARow = 0  // N/A
 	
 	/// Game board with rows x columns positions
-	private var pieces = [E]()
+	private(set) var pieces = [E]()
 	
 	/// Game scores
 	var blackScore = 0

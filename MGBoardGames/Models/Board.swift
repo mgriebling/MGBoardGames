@@ -25,7 +25,7 @@ struct Position: Codable, Hashable, Equatable {
 		self.maxCols = columns
 	}
 	
-	func name(maxRows: Int) -> String {
+	var name: String {
 		let aCode = Int(Character("a").asciiValue!)
 		return String(UnicodeScalar(aCode+col)!) + String(maxRows-row)
 	}
