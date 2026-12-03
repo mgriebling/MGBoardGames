@@ -9,22 +9,22 @@ import SwiftUI
 
 enum MillPieces: GamePieceEnum {
 	case blank, invalid
-	case stone(PlayerColor)
+	case piece(PlayerColor)
 	
 	var color: PlayerColor? {
-		if case .stone(let color) = self { return color	}
+		if case .piece(let color) = self { return color	}
 		return nil
 	}
 	var isWhite: Bool { color == .white }
 	var isBlack: Bool { color == .black }
 	var isEmpty: Bool { self == Self.blank }
 	
-	var image: ImageResource {
+	var description: String {
 		switch self {
-			case .stone(.black): .blackChecker
-			case .stone(.white): .whiteChecker
-			case .invalid: 	 	 .circleSlash
-			default:         	 .blank
+			case .invalid:	  	 "🚫"
+			case .piece(.black): "⚫️"
+			case .piece(.white): "⚪️"
+			default:          	 ""
 		}
 	}
 	
@@ -33,11 +33,93 @@ enum MillPieces: GamePieceEnum {
 	static var start: PlayerColor { .black }
 }
 
+enum MillPositions: CaseIterable {
+	case a1, a2, a3  			// first row
+	case b1, b2, b3	 			// second row
+	case c1, c2, c3	 			// third row
+	case d1, d2, d3, d4, d5, d6	// fourth row
+	case e1, e2, e3				// fifth row
+	case f1, f2, f3				// sixth row
+	case g1, g2, g3				// last row
+	
+	var position: Position {
+		switch self {
+			case .a1: Position(row: 0, col: 0)
+			case .a2: Position(row: 0, col: 3)
+			case .a3: Position(row: 0, col: 6)
+				
+			case .b1: Position(row: 1, col: 1)
+			case .b2: Position(row: 1, col: 3)
+			case .b3: Position(row: 1, col: 5)
+				
+			case .c1: Position(row: 2, col: 2)
+			case .c2: Position(row: 2, col: 3)
+			case .c3: Position(row: 2, col: 4)
+				
+			case .d1: Position(row: 3, col: 0)
+			case .d2: Position(row: 3, col: 1)
+			case .d3: Position(row: 3, col: 2)
+			case .d4: Position(row: 3, col: 4)
+			case .d5: Position(row: 3, col: 5)
+			case .d6: Position(row: 3, col: 6)
+				
+			case .e1: Position(row: 4, col: 2)
+			case .e2: Position(row: 4, col: 3)
+			case .e3: Position(row: 4, col: 4)
+				
+			case .f1: Position(row: 5, col: 1)
+			case .f2: Position(row: 5, col: 3)
+			case .f3: Position(row: 5, col: 5)
+				
+			case .g1: Position(row: 6, col: 0)
+			case .g2: Position(row: 6, col: 3)
+			case .g3: Position(row: 6, col: 6)
+		}
+	}
+	
+	typealias NF = NavigationFunction
+	
+	var moves: [NF] {
+		switch self {
+			case .a1: [NF(col:  3), NF(row: 3)]
+			case .a2: [NF(col: -3), NF(col: 3), NF(row: 1)]
+			case .a3: [NF(col: -3), NF(row: 3)]
+				
+			case .b1: [NF(col:  2), NF(row: 2)]
+			case .b2: [NF(col: -2), NF(col: 2), NF(row: 1), NF(row: -1)]
+			case .b3: [NF(col: -2), NF(row: 2)]
+				
+			case .c1: [NF(col:  1), NF(row: 1)]
+			case .c2: [NF(col: -1), NF(col: 1), NF(row: -1)]
+			case .c3: [NF(col: -1), NF(row: 1)]
+				
+			case .d1: [NF(col:  1), NF(row: 3), NF(row: -3)]
+			case .d2: [NF(col: -1), NF(col: 1), NF(row:  2), NF(row: -2)]
+			case .d3: [NF(col: -1), NF(row: 1), NF(row: -1)]
+			case .d4: [NF(col:  1), NF(row: 1), NF(row: -1)]
+			case .d5: [NF(col: -1), NF(col: 1), NF(row:  2), NF(row: -2)]
+			case .d6: [NF(col: -1), NF(row: 3), NF(row: -3)]
+				
+			case .e1: [NF(col:  1), NF(row: -1)]
+			case .e2: [NF(col: -1), NF(col:  1), NF(row: 1)]
+			case .e3: [NF(col: -1), NF(row: -1)]
+				
+			case .f1: [NF(col:  2), NF(row: -2)]
+			case .f2: [NF(col: -2), NF(col:  2), NF(row: 1), NF(row: -1)]
+			case .f3: [NF(col: -2), NF(row: -2)]
+				
+			case .g1: [NF(col:  3), NF(row: -3)]
+			case .g2: [NF(col: -3), NF(col:  3), NF(row: -1)]
+			case .g3: [NF(col: -3), NF(row: -3)]
+		}
+	}
+}
+
 struct MillBoard: Board {
 	typealias E = MillPieces
 	
-	let rows = 6
-	let columns = 6
+	let rows = 7
+	let columns = 7
 	let itemsInARow = 0  // N/A
 	
 	/// Game board with rows x columns positions
@@ -218,6 +300,9 @@ struct MillBoard: Board {
 
 	func setupInitialPieces() {
 		// blank board initially
+		self[MillPositions.a1.position] = .piece(.black)
+		self[MillPositions.g3.position] = .piece(.black)
+		self[MillPositions.d3.position] = .piece(.white)
 	}
 	
 	func canPlayerMakeMove(_ state: Player) -> Bool {

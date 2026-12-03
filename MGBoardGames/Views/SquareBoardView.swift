@@ -94,7 +94,7 @@ struct SquareBoardView<Item: GamePieceEnum, ItemView: View>: View {
 				}
 		}
 		.clipShape(RoundedRectangle(cornerRadius: radius))
-		.shadow(color: .black, radius: radius, x: 0, y: useCutOut ? 10 : 0)
+		//.shadow(color: .black, radius: radius, x: 0, y: useCutOut ? 10 : 0)
 	}
 	
 	func squaresView(padding: CGFloat) -> some View {

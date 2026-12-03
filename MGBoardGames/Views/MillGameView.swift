@@ -20,7 +20,7 @@ struct MillGameView: View {
 							lineColor: .clear, doTap: game.handleTap) { piece, position, _ in
 				pieceView(piece: piece, position: position)
 			}
-			.background(MillView(width: boardWidth))
+			.background( MillView(width: boardWidth) )
 			.blur(radius: game.gameIsOver ? 3 : 0)
 			Spacer(minLength: 0)
 		}
@@ -28,8 +28,7 @@ struct MillGameView: View {
 	
 	@ViewBuilder
 	func MillView(width: CGFloat) -> some View {
-		// let goSize = game.columns == 19
-		let increment = 2 * width / CGFloat(game.columns+1)
+		let increment = 1.88 * width / CGFloat(game.columns)
 		let thickness = 1.0
 		let dotSize = 12.0
 		let dotSpacing = increment/2
@@ -41,6 +40,7 @@ struct MillGameView: View {
 		
 		Rectangle().fill(Color.backColour)
 			.clipShape(RoundedRectangle(cornerRadius: radius))
+			.shadow(radius: 10)
 		
 		// draw decreasing sized squares
 		ForEach(1...3, id:\.self) { col in
@@ -68,11 +68,10 @@ struct MillGameView: View {
 		}
 		
 		// draw dots at intersection points
-		
-		ForEach(0...game.columns, id: \.self) { vdot in
-			ForEach(0...game.rows, id: \.self) { dot in
+		ForEach(0..<game.columns, id: \.self) { vdot in
+			ForEach(0..<game.rows, id: \.self) { dot in
 				if !(vdot == dot && dot == 3) {
-					let vinv = game.rows - vdot
+					let vinv = game.rows - 1 - vdot
 					if dot == 3 || vdot == 3 || vdot == dot || vinv == dot {
 						Circle()
 							.stroke(lineWidth: thickness)
@@ -106,10 +105,10 @@ struct MillGameView: View {
 						.foregroundColor(game.activeColor == .white ? Color.white : .black)
 						.opacity(0.5)
 				} else {
-					Image(piece.image)
+					Text(piece.description)
 				}
 			} else {
-				Image(piece.image)
+				Text(piece.description)
 			}
 		}
 		.shadow(color: .black.opacity(0.5), radius: 2, x:2, y:2)

@@ -57,7 +57,6 @@ protocol GamePieceEnum : Codable, Equatable, Hashable {
 	var isEmpty: Bool { get }
 }
 
-// typealias NavigationFunction = (inout Position) -> ()
 struct NavigationFunction {
 	var direction: Direction = .rightUp
 	var row: Int = 1
